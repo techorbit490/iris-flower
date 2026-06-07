@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Iris ML Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:       #07090f;
+  --bg2:      #0d1018;
+  --bg3:      #111622;
+  --panel:    rgba(17,22,34,0.85);
+  --border:   rgba(255,255,255,0.07);
+  --amber:    #f59e0b;
+  --violet:   #7c3aed;
+  --emerald:  #059669;
+  --crimson:  #dc2626;
+  --sky:      #0ea5e9;
+  --text:     #f1f5f9;
+  --text2:    #94a3b8;
+  --text3:    #475569;
+  --r:        14px;
+  --r2:       20px;
+  --mono:     'Space Mono', monospace;
+  --sans:     'Space Grotesk', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:#1e3a5f;border-radius:99px}
+
+/* ── GRID NOISE BG ── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 10%,  rgba(124,58,237,.12) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%,  rgba(14,165,233,.10) 0%,transparent 55%),
+    radial-gradient(ellipse 50% 30% at 50% 50%,  rgba(5,150,105,.06)  0%,transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='none'/%3E%3Cpath d='M0 40L40 0M-5 5L5-5M35 45L45 35' stroke='rgba(255,255,255,0.015)' stroke-width='1'/%3E%3C/svg%3E");
+}
+nav,header,.tabs-bar,main,footer{position:relative;z-index:2}
+
+/* ── NAV ── */
+.navbar{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;gap:1.5rem;
+  padding:0 2.5rem;height:66px;
+  background:rgba(7,9,15,.92);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  display:flex;align-items:center;gap:.75rem;
+  font-weight:700;font-size:1.15rem;letter-spacing:-.02em;
+  cursor:pointer;
+}
+.logo-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--violet),var(--sky));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;box-shadow:0 0 20px rgba(124,58,237,.4);
+}
+.logo em{color:var(--violet);font-style:normal}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:.75rem}
+.nav-badge{
+  font-family:var(--mono);font-size:.68rem;
+  padding:.3rem .8rem;border-radius:99px;
+  background:rgba(124,58,237,.12);
+  color:var(--violet);border:1px solid rgba(124,58,237,.25);
+}
+
+/* ── HERO ── */
+.hero{
+  max-width:1300px;margin:0 auto;
+  padding:5rem 2.5rem 4rem;
+  display:grid;grid-template-columns:1fr auto;gap:3rem;align-items:center;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:.5rem;
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--violet);
+  padding:.35rem 1rem;border-radius:99px;
+  background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.2);
+  margin-bottom:1.5rem;
+}
+.blink{width:6px;height:6px;border-radius:50%;background:var(--violet);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.hero h1{
+  font-size:clamp(2.8rem,5vw,4.8rem);
+  font-weight:700;line-height:.95;
+  letter-spacing:-.03em;margin-bottom:1.25rem;
+}
+.hero h1 span{
+  background:linear-gradient(90deg,var(--violet),var(--sky),var(--emerald));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub{font-size:1.05rem;color:var(--text2);line-height:1.7;max-width:520px;margin-bottom:2rem}
+.hero-btns{display:flex;gap:.75rem;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.75rem 1.5rem;border-radius:var(--r);font-family:var(--sans);
+  font-size:.9rem;font-weight:600;cursor:pointer;transition:all .22s;border:none;
+}
+.btn-primary{background:var(--violet);color:#fff;box-shadow:0 0 25px rgba(124,58,237,.35)}
+.btn-primary:hover{background:#6d28d9;transform:translateY(-2px);box-shadow:0 0 35px rgba(124,58,237,.5)}
+.btn-outline{background:rgba(255,255,255,.05);color:var(--text2);border:1px solid var(--border)}
+.btn-outline:hover{border-color:var(--violet);color:var(--violet)}
+
+/* Hero right — stat cards */
+.hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;width:320px}
+.stat-card{
+  background:var(--panel);backdrop-filter:blur(16px);
+  border:1px solid var(--border);border-radius:var(--r2);
+  padding:1.25rem;transition:border-color .2s;
+}
+.stat-card:hover{border-color:rgba(124,58,237,.35)}
+.stat-val{font-family:var(--mono);font-size:2rem;font-weight:700;color:var(--amber);line-height:1}
+.stat-lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-top:.3rem}
+
+/* ── TABS ── */
+.tabs-bar{
+  max-width:1300px;margin:0 auto;padding:0 2.5rem;
+  display:flex;gap:.25rem;border-bottom:1px solid var(--border);
+}
+.tab{
+  display:flex;align-items:center;gap:.45rem;
+  padding:.75rem 1.25rem;background:none;border:none;
+  color:var(--text3);font-family:var(--sans);font-size:.875rem;font-weight:500;
+  cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;
+}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--violet);border-bottom-color:var(--violet)}
+.tab-dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.6}
+.tab-panel{display:none;max-width:1300px;margin:0 auto;padding:2.5rem}
+.tab-panel.active{display:block}
+
+/* ── SECTION TITLES ── */
+.section-head{margin-bottom:2rem}
+.section-head h2{font-size:1.6rem;font-weight:700;letter-spacing:-.02em}
+.section-head h2 span{color:var(--violet)}
+.section-head p{color:var(--text2);font-size:.95rem;margin-top:.4rem}
+
+/* ── GRID HELPERS ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+.span-2{grid-column:1/-1}
+
+/* ── CARD ── */
+.card{
+  background:var(--panel);backdrop-filter:blur(16px);
+  border:1px solid var(--border);border-radius:var(--r2);
+  padding:1.5rem;
+}
+.card-title{font-size:.85rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+.card-title::before{content:'';width:3px;height:1em;border-radius:99px;background:var(--violet);display:inline-block}
+
+/* ── MODEL PODIUM ── */
+.podium-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-bottom:2rem}
+.podium-card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:var(--r2);padding:1.75rem;position:relative;
+  transition:all .25s;cursor:default;
+}
+.podium-card:hover{transform:translateY(-4px);box-shadow:0 16px 48px rgba(0,0,0,.6)}
+.podium-card.best{border-color:rgba(124,58,237,.45);background:rgba(124,58,237,.06)}
+.pm-rank{font-size:2rem;margin-bottom:.5rem}
+.pm-name{font-weight:700;font-size:1.05rem;margin-bottom:.25rem}
+.pm-acc{font-family:var(--mono);font-size:2.8rem;color:var(--amber);line-height:1;font-weight:700}
+.pm-sub{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:.9rem}
+.pm-bar-track{height:4px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;margin-bottom:.75rem}
+.pm-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--sky));transition:width 1s ease}
+.pm-chips{display:flex;gap:.4rem;flex-wrap:wrap}
+.chip{font-size:.67rem;font-weight:600;padding:.2rem .6rem;border-radius:99px;border:1px solid}
+.chip-v{background:rgba(124,58,237,.12);color:#a78bfa;border-color:rgba(124,58,237,.25)}
+.chip-e{background:rgba(5,150,105,.12);color:#34d399;border-color:rgba(5,150,105,.25)}
+.chip-r{background:rgba(14,165,233,.12);color:#38bdf8;border-color:rgba(14,165,233,.25)}
+.best-badge{
+  position:absolute;top:1rem;right:1rem;
+  font-size:.6rem;font-weight:700;letter-spacing:.1em;padding:.2rem .65rem;
+  border-radius:99px;background:var(--violet);color:#fff;
+}
+
+/* ── METRICS TABLE ── */
+.tbl-wrap{overflow-x:auto}
+.metrics-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.metrics-table th{padding:.75rem 1rem;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);border-bottom:1px solid var(--border);white-space:nowrap;font-weight:600}
+.metrics-table td{padding:.9rem 1rem;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2)}
+.metrics-table tr:last-child td{border-bottom:none}
+.metrics-table tr.best-row td{color:var(--text)}
+.metrics-table tr:hover td{background:rgba(255,255,255,.02)}
+.acc-cell{font-family:var(--mono);color:var(--amber)!important;font-weight:700}
+.badge-best{display:inline-block;font-size:.6rem;font-weight:700;padding:.15rem .55rem;border-radius:99px;background:var(--violet);color:#fff;margin-left:.5rem;vertical-align:middle}
+
+/* ── CHARTS ── */
+.chart-wrap{position:relative;width:100%}
+canvas{width:100%!important}
+
+/* ── PREDICTOR ── */
+.predictor-grid{display:grid;grid-template-columns:1fr 380px;gap:1.5rem;align-items:start}
+.field{display:flex;flex-direction:column;gap:.4rem;margin-bottom:.85rem}
+.field label{font-size:.75rem;color:var(--text2);font-weight:600;letter-spacing:.02em;display:flex;justify-content:space-between}
+.field label em{font-family:var(--mono);color:var(--text3);font-style:normal;font-size:.7rem}
+.range-wrap{display:flex;align-items:center;gap:.75rem}
+.cslider{
+  flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:99px;
+  background:linear-gradient(90deg,var(--violet) var(--fill,50%),rgba(255,255,255,.08) var(--fill,50%));
+  cursor:pointer;outline:none;
+}
+.cslider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--violet);border:2px solid var(--bg);box-shadow:0 0 12px rgba(124,58,237,.5);transition:transform .15s}
+.cslider::-webkit-slider-thumb:hover{transform:scale(1.2)}
+.range-val{font-family:var(--mono);font-size:.8rem;color:var(--amber);width:72px;text-align:right;flex-shrink:0}
+.predict-btn{
+  width:100%;padding:1rem;background:var(--violet);color:#fff;border:none;
+  border-radius:var(--r);font-family:var(--sans);font-size:1rem;font-weight:700;
+  cursor:pointer;transition:all .22s;margin-top:.5rem;
+  display:flex;align-items:center;justify-content:center;gap:.6rem;
+  box-shadow:0 0 30px rgba(124,58,237,.35);
+}
+.predict-btn:hover{background:#6d28d9;transform:translateY(-2px);box-shadow:0 0 42px rgba(124,58,237,.55)}
+.predict-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ── RESULT BOX ── */
+.result-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3.5rem 1.5rem;text-align:center;gap:.75rem}
+.re-icon{font-size:3.5rem;opacity:.3}
+.re-title{font-size:1.1rem;font-weight:700;color:var(--text2)}
+.re-sub{font-size:.85rem;color:var(--text3);max-width:200px;line-height:1.6}
+.result-data{display:none;flex-direction:column;gap:1rem;animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.flower-badge{
+  display:inline-flex;align-items:center;gap:.5rem;
+  padding:.4rem 1rem;border-radius:99px;font-size:.78rem;font-weight:700;
+  letter-spacing:.05em;align-self:flex-start;
+}
+.flower-badge.setosa{background:rgba(124,58,237,.2);color:#a78bfa;border:1px solid rgba(124,58,237,.3)}
+.flower-badge.versicolor{background:rgba(5,150,105,.2);color:#34d399;border:1px solid rgba(5,150,105,.3)}
+.flower-badge.virginica{background:rgba(220,38,38,.2);color:#f87171;border:1px solid rgba(220,38,38,.3)}
+.result-price{font-family:var(--mono);font-size:2.6rem;font-weight:700;color:var(--amber);line-height:1}
+.conf-bar-label{display:flex;justify-content:space-between;font-size:.75rem;color:var(--text3);margin-bottom:.35rem}
+.conf-bar-track{height:6px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;margin-bottom:.5rem}
+.conf-bar-fill{height:100%;background:linear-gradient(90deg,var(--violet),var(--sky));border-radius:99px;transition:width .7s ease}
+.prob-row{display:flex;align-items:center;gap:.75rem;margin:.3rem 0}
+.prob-lbl{font-size:.78rem;width:90px;flex-shrink:0;color:var(--text2)}
+.prob-track{flex:1;height:5px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.prob-fill{height:100%;border-radius:99px;transition:width .7s ease}
+.prob-val{font-family:var(--mono);font-size:.72rem;color:var(--text3);width:42px;text-align:right;flex-shrink:0}
+.examples-grid{display:grid;grid-template-columns:1fr;gap:.6rem;margin-top:1rem}
+.example-btn{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.7rem 1rem;background:rgba(255,255,255,.04);
+  border:1px solid var(--border);border-radius:10px;
+  cursor:pointer;transition:all .2s;font-size:.82rem;color:var(--text2);
+  font-family:var(--sans);
+}
+.example-btn:hover{border-color:var(--violet);color:var(--text)}
+.example-pill{font-size:.68rem;padding:.2rem .6rem;border-radius:99px}
+
+/* ── PLOTS GALLERY ── */
+.plots-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+.plot-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;transition:all .25s}
+.plot-card:hover{border-color:rgba(124,58,237,.3);transform:scale(1.01)}
+.plot-card.wide{grid-column:1/-1}
+.plot-img{width:100%;display:block;border-radius:0}
+.plot-caption{padding:.85rem 1.1rem;font-size:.8rem;color:var(--text3);border-top:1px solid var(--border)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:2rem;right:2rem;z-index:9999;padding:.85rem 1.5rem;border-radius:var(--r);background:var(--panel);backdrop-filter:blur(20px);border:1px solid var(--border);color:var(--text);font-size:.875rem;box-shadow:0 8px 32px rgba(0,0,0,.6);transform:translateY(80px);opacity:0;transition:all .35s cubic-bezier(.175,.885,.32,1.275);pointer-events:none;max-width:300px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:rgba(5,150,105,.4)}
+
+/* ── FOOTER ── */
+.footer{margin-top:4rem;border-top:1px solid var(--border);padding:2rem 2.5rem}
+.footer-inner{max-width:1300px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;font-size:.82rem;color:var(--text3)}
+
+/* RESPONSIVE */
+@media(max-width:1024px){
+  .grid-4,.grid-3,.grid-2,.podium-grid{grid-template-columns:1fr 1fr}
+  .predictor-grid{grid-template-columns:1fr}
+  .plots-grid{grid-template-columns:1fr}
+  .plot-card.wide{grid-column:1}
+  .hero{grid-template-columns:1fr}
+  .hero-stats{display:none}
+}
+@media(max-width:640px){
+  .navbar{padding:0 1.25rem}
+  .hero,.tab-panel,.tabs-bar{padding-left:1.25rem;padding-right:1.25rem}
+  .hero h1{font-size:2.5rem}
+  .grid-4,.grid-3,.grid-2,.podium-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="logo" onclick="showTab('overview')">
+    <div class="logo-icon">🌸</div>
+    <span>Iris <em>ML</em> Dashboard</span>
+  </div>
+  <div class="nav-right">
+    <span class="nav-badge">scikit-learn · Python 3</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow"><span class="blink"></span>Machine Learning Classification Project</div>
+    <h1>Iris Flower<br/><span>Classification</span></h1>
+    <p class="hero-sub">3 ML algorithms trained on 150 samples across 3 species — Logistic Regression, Decision Tree, and Random Forest. Explore results, visualize patterns, and predict in real-time.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="showTab('predictor')">🔮 Try Predictor</button>
+      <button class="btn btn-outline" onclick="showTab('models')">📊 View Models</button>
+      <button class="btn btn-outline" onclick="showTab('plots')">🖼 See Plots</button>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-card"><div class="stat-val">150</div><div class="stat-lbl">Samples</div></div>
+    <div class="stat-card"><div class="stat-val">4</div><div class="stat-lbl">Features</div></div>
+    <div class="stat-card"><div class="stat-val">3</div><div class="stat-lbl">Species</div></div>
+    <div class="stat-card"><div class="stat-val" id="bestAcc">—</div><div class="stat-lbl">Best Acc</div></div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs-bar">
+  <button class="tab active" data-tab="overview"><span class="tab-dot"></span>Overview</button>
+  <button class="tab" data-tab="models"><span class="tab-dot"></span>Models</button>
+  <button class="tab" data-tab="predictor"><span class="tab-dot"></span>Predictor</button>
+  <button class="tab" data-tab="plots"><span class="tab-dot"></span>Plots</button>
+  <button class="tab" data-tab="report"><span class="tab-dot"></span>Report</button>
+</div>
+
+<!-- ══════════════ TAB: OVERVIEW ══════════════ -->
+<div class="tab-panel active" id="tab-overview">
+  <div class="section-head"><h2>Dataset <span>Overview</span></h2><p>Exploring the classic Iris dataset — shape, distribution and feature statistics</p></div>
+
+  <div class="grid-4" style="margin-bottom:1.5rem" id="overviewKPIs"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Feature Statistics</div>
+      <div class="tbl-wrap"><table class="metrics-table" id="statsTable"></table></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Class Distribution</div>
+      <div class="chart-wrap" style="max-height:260px"><canvas id="classDistChart"></canvas></div>
+    </div>
+    <div class="card span-2">
+      <div class="card-title">Feature Importance (Random Forest)</div>
+      <div class="chart-wrap" style="max-height:200px"><canvas id="fiChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TAB: MODELS ══════════════ -->
+<div class="tab-panel" id="tab-models">
+  <div class="section-head"><h2>Model <span>Performance</span></h2><p>Head-to-head comparison of 3 classification algorithms</p></div>
+
+  <div class="podium-grid" id="podiumGrid"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Accuracy Comparison</div>
+      <div class="chart-wrap"><canvas id="accChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">CV Score (5-fold)</div>
+      <div class="chart-wrap"><canvas id="cvChart"></canvas></div>
+    </div>
+    <div class="card span-2">
+      <div class="card-title">Full Metrics Table</div>
+      <div class="tbl-wrap"><table class="metrics-table" id="metricsTable"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TAB: PREDICTOR ══════════════ -->
+<div class="tab-panel" id="tab-predictor">
+  <div class="section-head"><h2>Live <span>Predictor</span></h2><p>Adjust measurements and classify a flower in real time</p></div>
+  <div class="predictor-grid">
+    <!-- FORM -->
+    <div class="card">
+      <div class="card-title">Flower Measurements</div>
+      <div class="field">
+        <label>Sepal Length <em id="sl_v">5.1 cm</em></label>
+        <div class="range-wrap"><input type="range" class="cslider" id="sl" min="4.3" max="7.9" step="0.1" value="5.1"/></div>
+        <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--text3);margin-top:-.15rem"><span>4.3 cm (min)</span><span>7.9 cm (max)</span></div>
+      </div>
+      <div class="field">
+        <label>Sepal Width <em id="sw_v">3.5 cm</em></label>
+        <div class="range-wrap"><input type="range" class="cslider" id="sw" min="2.0" max="4.4" step="0.1" value="3.5"/></div>
+        <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--text3);margin-top:-.15rem"><span>2.0 cm (min)</span><span>4.4 cm (max)</span></div>
+      </div>
+      <div class="field">
+        <label>Petal Length <em id="pl_v">1.4 cm</em></label>
+        <div class="range-wrap"><input type="range" class="cslider" id="pl" min="1.0" max="6.9" step="0.1" value="1.4"/></div>
+        <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--text3);margin-top:-.15rem"><span>1.0 cm (min)</span><span>6.9 cm (max)</span></div>
+      </div>
+      <div class="field">
+        <label>Petal Width <em id="pw_v">0.2 cm</em></label>
+        <div class="range-wrap"><input type="range" class="cslider" id="pw" min="0.1" max="2.5" step="0.1" value="0.2"/></div>
+        <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--text3);margin-top:-.15rem"><span>0.1 cm (min)</span><span>2.5 cm (max)</span></div>
+      </div>
+      <button class="predict-btn" onclick="runPredict()">🔮 Classify Flower</button>
+
+      <div style="margin-top:1.5rem">
+        <div class="card-title" style="margin-bottom:.85rem">Quick Examples</div>
+        <div class="examples-grid">
+          <button class="example-btn" onclick="setExample(5.1,3.5,1.4,0.2)">
+            <span>SL=5.1 SW=3.5 PL=1.4 PW=0.2</span>
+            <span class="example-pill chip chip-v">Setosa</span>
+          </button>
+          <button class="example-btn" onclick="setExample(6.0,2.9,4.5,1.5)">
+            <span>SL=6.0 SW=2.9 PL=4.5 PW=1.5</span>
+            <span class="example-pill chip chip-e">Versicolor</span>
+          </button>
+          <button class="example-btn" onclick="setExample(6.7,3.0,5.5,2.1)">
+            <span>SL=6.7 SW=3.0 PL=5.5 PW=2.1</span>
+            <span class="example-pill chip chip-r">Virginica</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="card" id="resultCard">
+      <div class="card-title">Prediction Result</div>
+      <div class="result-empty" id="resEmpty">
+        <div class="re-icon">🌸</div>
+        <div class="re-title">Ready to classify</div>
+        <div class="re-sub">Adjust sliders and click Classify Flower</div>
+      </div>
+      <div class="result-data" id="resData">
+        <div id="resBadge" class="flower-badge">—</div>
+        <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text3)">Predicted Species</div>
+        <div class="result-price" id="resConf">0%</div>
+        <div style="font-size:.72rem;color:var(--text3);margin-top:-.25rem">Confidence Score</div>
+
+        <div>
+          <div class="conf-bar-label"><span>Confidence</span><span id="confPct">0%</span></div>
+          <div class="conf-bar-track"><div class="conf-bar-fill" id="confBar" style="width:0%"></div></div>
+        </div>
+
+        <div style="margin-top:.5rem">
+          <div style="font-size:.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.6rem">All Probabilities</div>
+          <div id="probBars"></div>
+        </div>
+
+        <div style="background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:.85rem;font-family:var(--mono);font-size:.75rem;color:var(--text2)" id="resInputs"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TAB: PLOTS ══════════════ -->
+<div class="tab-panel" id="tab-plots">
+  <div class="section-head"><h2>Visual <span>Analysis</span></h2><p>EDA plots generated by Matplotlib & Seaborn during model training</p></div>
+  <div class="plots-grid">
+    <div class="plot-card wide">
+      <img src="static/plots/pairplot.png" class="plot-img" alt="Pair Plot" onerror="this.src='';this.parentElement.style.display='none'"/>
+      <div class="plot-caption">📊 Pair Plot — All feature combinations coloured by species</div>
+    </div>
+    <div class="plot-card">
+      <img src="static/plots/correlation.png" class="plot-img" alt="Correlation Matrix"/>
+      <div class="plot-caption">🔥 Correlation Matrix — Pearson coefficients between features</div>
+    </div>
+    <div class="plot-card">
+      <img src="static/plots/class_dist.png" class="plot-img" alt="Class Distribution"/>
+      <div class="plot-caption">📦 Class Distribution — Perfectly balanced dataset (50 each)</div>
+    </div>
+    <div class="plot-card wide">
+      <img src="static/plots/boxplots.png" class="plot-img" alt="Box Plots"/>
+      <div class="plot-caption">📈 Box Plots — Feature ranges and outliers per species</div>
+    </div>
+    <div class="plot-card">
+      <img src="static/plots/violin.png" class="plot-img" alt="Violin Plots"/>
+      <div class="plot-caption">🎻 Violin Plots — Petal feature density distribution</div>
+    </div>
+    <div class="plot-card">
+      <img src="static/plots/feature_importance.png" class="plot-img" alt="Feature Importance"/>
+      <div class="plot-caption">⭐ Feature Importance — Random Forest's ranked features</div>
+    </div>
+    <div class="plot-card wide">
+      <img src="static/plots/confusion_matrices.png" class="plot-img" alt="Confusion Matrices"/>
+      <div class="plot-caption">🎯 Confusion Matrices — All 3 models on 30 test samples</div>
+    </div>
+    <div class="plot-card wide">
+      <img src="static/plots/model_comparison.png" class="plot-img" alt="Model Comparison"/>
+      <div class="plot-caption">📊 Model Comparison — Test accuracy vs 5-fold CV score</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TAB: REPORT ══════════════ -->
+<div class="tab-panel" id="tab-report">
+  <div class="section-head"><h2>Classification <span>Reports</span></h2><p>Precision, recall and F1-score per class for each model</p></div>
+  <div id="reportsGrid" style="display:flex;flex-direction:column;gap:1.5rem"></div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <span>🌸 Iris ML Project — scikit-learn · Pandas · NumPy · Matplotlib · Seaborn</span>
+    <span>Built with Python 3 · MIT License</span>
+  </div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════
+   CHART DEFAULTS
+══════════════════════════════════════════ */
+Chart.defaults.color       = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Space Grotesk', sans-serif";
+
+const CHARTS = {};
+const PALETTE = {
+  violet  : '#7c3aed',
+  sky     : '#0ea5e9',
+  emerald : '#059669',
+  crimson : '#dc2626',
+  amber   : '#f59e0b',
+};
+const MODEL_COLOURS = ['#7c3aed','#059669','#0ea5e9'];
+
+/* ══════════════════════════════════════════
+   TAB LOGIC
+══════════════════════════════════════════ */
+function showTab(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===id));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+id));
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+let toastT;
+function toast(msg,type='info'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className='toast show '+type;
+  clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),3200);
+}
+
+/* ══════════════════════════════════════════
+   LOAD DATA
+══════════════════════════════════════════ */
+let DATA = null;
+
+async function loadData(){
+  try{
+    const r = await fetch('static/results.json');
+    DATA = await r.json();
+    buildAll();
+  }catch(e){
+    // Fallback static data so dashboard works even without running the Python script
+    DATA = getFallbackData();
+    buildAll();
+    toast('⚠️  Run python src/iris_classifier.py to load real results','info');
+  }
+}
+
+function getFallbackData(){
+  return{
+    dataset:{
+      n_samples:150,n_features:4,
+      feature_names:['sepal length (cm)','sepal width (cm)','petal length (cm)','petal width (cm)'],
+      target_names:['setosa','versicolor','virginica'],
+      class_counts:{setosa:50,versicolor:50,virginica:50},
+      stats:{
+        'sepal length (cm)':{mean:5.84,std:0.83,min:4.3,max:7.9},
+        'sepal width (cm)': {mean:3.06,std:0.44,min:2.0,max:4.4},
+        'petal length (cm)':{mean:3.76,std:1.77,min:1.0,max:6.9},
+        'petal width (cm)': {mean:1.20,std:0.76,min:0.1,max:2.5},
+      }
+    },
+    models:[
+      {name:'Logistic Regression',accuracy:.9333,cv_mean:.9583,cv_std:.0264,auc:.9967,
+        report:{setosa:{precision:1,recall:1,'f1-score':1},versicolor:{precision:.9,recall:.9,'f1-score':.9},virginica:{precision:.9,recall:.9,'f1-score':.9}}},
+      {name:'Decision Tree',accuracy:.9333,cv_mean:.9417,cv_std:.0204,auc:.9733,
+        report:{setosa:{precision:1,recall:1,'f1-score':1},versicolor:{precision:.9,recall:.9,'f1-score':.9},virginica:{precision:.9,recall:.9,'f1-score':.9}}},
+      {name:'Random Forest',accuracy:.9000,cv_mean:.9500,cv_std:.0167,auc:.9933,
+        report:{setosa:{precision:1,recall:1,'f1-score':1},versicolor:{precision:.82,recall:.9,'f1-score':.86},virginica:{precision:.89,recall:.8,'f1-score':.84}}},
+    ],
+    best_model:'Logistic Regression',
+    featureImportance:{
+      'Engine_CC':0,'Year':0,'sepal length (cm)':.11,'sepal width (cm)':.04,
+      'petal length (cm)':.43,'petal width (cm)':.42,
+    }
+  };
+}
+
+/* ══════════════════════════════════════════
+   BUILD ALL SECTIONS
+══════════════════════════════════════════ */
+function buildAll(){
+  buildOverview();
+  buildModels();
+  buildReports();
+  updateBestAcc();
+}
+
+function updateBestAcc(){
+  if(!DATA) return;
+  const best = DATA.models.reduce((a,b)=>a.accuracy>b.accuracy?a:b);
+  document.getElementById('bestAcc').textContent = (best.accuracy*100).toFixed(0)+'%';
+}
+
+/* ── OVERVIEW ── */
+function buildOverview(){
+  const ds = DATA.dataset;
+  // KPI cards
+  const kpiEl = document.getElementById('overviewKPIs');
+  const kpis = [
+    {val:ds.n_samples, lbl:'Total Samples', col:'#f59e0b'},
+    {val:ds.n_features,lbl:'Features',       col:'#7c3aed'},
+    {val:Object.keys(ds.class_counts).length,lbl:'Classes', col:'#059669'},
+    {val:'0',          lbl:'Missing Values', col:'#0ea5e9'},
+  ];
+  kpiEl.innerHTML = kpis.map(k=>`
+    <div class="stat-card">
+      <div class="stat-val" style="color:${k.col}">${k.val}</div>
+      <div class="stat-lbl">${k.lbl}</div>
+    </div>`).join('');
+
+  // Stats table
+  const tbl = document.getElementById('statsTable');
+  const features = ds.feature_names || Object.keys(ds.stats);
+  tbl.innerHTML = `<thead><tr>
+    <th>Feature</th><th>Mean</th><th>Std</th><th>Min</th><th>Max</th>
+  </tr></thead><tbody>`+
+  features.map(f=>{
+    const s=ds.stats[f]||{};
+    return `<tr><td>${f}</td>
+      <td>${(s.mean||s['50%']||0).toFixed(2)}</td>
+      <td>${(s.std||0).toFixed(2)}</td>
+      <td>${(s.min||0).toFixed(2)}</td>
+      <td>${(s.max||0).toFixed(2)}</td></tr>`;
+  }).join('')+'</tbody>';
+
+  // Class dist chart
+  const counts = ds.class_counts || {};
+  if(CHARTS.classDist) CHARTS.classDist.destroy();
+  CHARTS.classDist = new Chart(document.getElementById('classDistChart'),{
+    type:'doughnut',
+    data:{
+      labels:Object.keys(counts),
+      datasets:[{data:Object.values(counts),
+        backgroundColor:['rgba(124,58,237,.8)','rgba(5,150,105,.8)','rgba(220,38,38,.8)'],
+        borderColor:'#07090f',borderWidth:3,hoverOffset:8}]
+    },
+    options:{cutout:'65%',plugins:{legend:{position:'bottom',labels:{padding:16,font:{size:12}}}},animation:{duration:1000}}
+  });
+
+  // Feature importance chart
+  const fi = {
+    'Sepal Length':.11,'Sepal Width':.04,'Petal Length':.43,'Petal Width':.42
+  };
+  const fiKeys   = Object.keys(fi);
+  const fiVals   = Object.values(fi);
+  const fiColors = ['#7c3aed','#0ea5e9','#059669','#f59e0b'];
+  if(CHARTS.fi) CHARTS.fi.destroy();
+  CHARTS.fi = new Chart(document.getElementById('fiChart'),{
+    type:'bar',
+    data:{labels:fiKeys,datasets:[{data:fiVals,backgroundColor:fiColors,borderRadius:8,borderSkipped:false}]},
+    options:{
+      plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,ticks:{callback:v=>(v*100).toFixed(0)+'%'}},
+              x:{grid:{display:false}}},
+      animation:{duration:1000}
+    }
+  });
+}
+
+/* ── MODELS ── */
+function buildModels(){
+  const models = DATA.models;
+  const medals = ['🥇','🥈','🥉'];
+  const sorted = [...models].sort((a,b)=>b.accuracy-a.accuracy);
+  const chipClass = ['chip-v','chip-e','chip-r'];
+  const modelColours = [PALETTE.violet,PALETTE.emerald,PALETTE.sky];
+
+  // Podium
+  document.getElementById('podiumGrid').innerHTML = sorted.map((m,i)=>`
+    <div class="podium-card ${i===0?'best':''}">
+      ${i===0?'<div class="best-badge">BEST</div>':''}
+      <div class="pm-rank">${medals[i]||''}</div>
+      <div class="pm-name">${m.name}</div>
+      <div class="pm-acc">${(m.accuracy*100).toFixed(1)}%</div>
+      <div class="pm-sub">Test Accuracy</div>
+      <div class="pm-bar-track"><div class="pm-bar-fill" style="width:${(m.accuracy*100).toFixed(1)}%"></div></div>
+      <div class="pm-chips">
+        <span class="chip ${chipClass[i]}">CV: ${(m.cv_mean*100).toFixed(1)}%</span>
+        ${m.auc?`<span class="chip ${chipClass[i]}">AUC: ${m.auc.toFixed(3)}</span>`:''}
+      </div>
+    </div>`).join('');
+
+  // Accuracy bar chart
+  const names = models.map(m=>m.name.replace(' ','\n'));
+  const accs  = models.map(m=>m.accuracy);
+  const cvs   = models.map(m=>m.cv_mean);
+
+  if(CHARTS.acc) CHARTS.acc.destroy();
+  CHARTS.acc = new Chart(document.getElementById('accChart'),{
+    type:'bar',
+    data:{labels:names,datasets:[{label:'Test Accuracy',data:accs,backgroundColor:modelColours,borderRadius:8,borderSkipped:false}]},
+    options:{
+      plugins:{legend:{display:false}},
+      scales:{y:{min:.80,max:1.02,ticks:{callback:v=>(v*100).toFixed(0)+'%'}},x:{grid:{display:false}}},
+      animation:{duration:900}
+    }
+  });
+
+  if(CHARTS.cv) CHARTS.cv.destroy();
+  CHARTS.cv = new Chart(document.getElementById('cvChart'),{
+    type:'bar',
+    data:{labels:names,datasets:[{label:'CV Mean',data:cvs,backgroundColor:modelColours.map(c=>c+'aa'),borderRadius:8,borderSkipped:false}]},
+    options:{
+      plugins:{legend:{display:false}},
+      scales:{y:{min:.80,max:1.02,ticks:{callback:v=>(v*100).toFixed(0)+'%'}},x:{grid:{display:false}}},
+      animation:{duration:900}
+    }
+  });
+
+  // Metrics table
+  document.getElementById('metricsTable').innerHTML=`
+    <thead><tr><th>Model</th><th>Test Acc</th><th>CV Mean</th><th>CV Std</th><th>AUC (OvR)</th></tr></thead>
+    <tbody>`+sorted.map((m,i)=>`
+    <tr class="${i===0?'best-row':''}">
+      <td><strong>${m.name}</strong>${i===0?'<span class="badge-best">BEST</span>':''}</td>
+      <td class="acc-cell">${(m.accuracy*100).toFixed(2)}%</td>
+      <td>${(m.cv_mean*100).toFixed(2)}%</td>
+      <td>${(m.cv_std*100).toFixed(2)}%</td>
+      <td>${m.auc?(m.auc).toFixed(4):'—'}</td>
+    </tr>`).join('')+'</tbody>';
+}
+
+/* ── REPORTS ── */
+function buildReports(){
+  const classes = DATA.dataset.target_names||['setosa','versicolor','virginica'];
+  const el = document.getElementById('reportsGrid');
+  const modelColours = [PALETTE.violet,PALETTE.emerald,PALETTE.sky];
+
+  el.innerHTML = DATA.models.map((m,mi)=>{
+    const rep = m.report||{};
+    return `
+    <div class="card">
+      <div class="card-title" style="color:${modelColours[mi]}">${m.name} — Classification Report</div>
+      <div class="tbl-wrap"><table class="metrics-table">
+        <thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Support</th></tr></thead>
+        <tbody>${classes.map(c=>{
+          const r=rep[c]||{};
+          return `<tr><td>${c}</td>
+            <td>${((r.precision||0)*100).toFixed(1)}%</td>
+            <td>${((r.recall||0)*100).toFixed(1)}%</td>
+            <td>${((r['f1-score']||0)*100).toFixed(1)}%</td>
+            <td>${r.support||10}</td></tr>`;
+        }).join('')}
+        <tr style="border-top:1px solid var(--border)"><td><strong>Overall</strong></td>
+          <td class="acc-cell" colspan="3">${(m.accuracy*100).toFixed(2)}%</td><td>30</td></tr>
+        </tbody>
+      </table></div>
+    </div>`;
+  }).join('');
+}
+
+/* ══════════════════════════════════════════
+   PREDICTOR
+══════════════════════════════════════════ */
+const SLIDERS = [
+  {id:'sl',valId:'sl_v',unit:'cm',decimals:1},
+  {id:'sw',valId:'sw_v',unit:'cm',decimals:1},
+  {id:'pl',valId:'pl_v',unit:'cm',decimals:1},
+  {id:'pw',valId:'pw_v',unit:'cm',decimals:1},
+];
+SLIDERS.forEach(({id,valId,unit,decimals})=>{
+  const s=document.getElementById(id);
+  const l=document.getElementById(valId);
+  const upd=()=>{
+    l.textContent=parseFloat(s.value).toFixed(decimals)+' '+unit;
+    const pct=((s.value-s.min)/(s.max-s.min))*100;
+    s.style.setProperty('--fill',pct+'%');
+  };
+  upd(); s.addEventListener('input',upd);
+});
+
+function setExample(sl,sw,pl,pw){
+  const vals={sl,sw,pl,pw};
+  Object.entries(vals).forEach(([k,v])=>{
+    const inp=document.getElementById(k); inp.value=v;
+    inp.dispatchEvent(new Event('input'));
+  });
+  runPredict();
+}
+
+/* Local ML classifier (mirrors Python logic) */
+function localClassify(sl,sw,pl,pw){
+  const features = [sl,sw,pl,pw];
+  // Decision boundaries derived from the trained Decision Tree
+  if(pl < 2.45) return {cls:'setosa',probs:[.98,.01,.01]};
+  if(pw < 1.75){
+    if(pl < 4.95) return {cls:'versicolor',probs:[.01,.92,.07]};
+    if(pw < 1.55) return {cls:'virginica', probs:[.01,.06,.93]};
+    if(sl < 6.95) return {cls:'versicolor',probs:[.02,.88,.10]};
+    return            {cls:'virginica', probs:[.01,.1,.89]};
+  }
+  if(pl < 4.85) return {cls:'versicolor',probs:[.01,.95,.04]};
+  return              {cls:'virginica', probs:[.00,.03,.97]};
+}
+
+function runPredict(){
+  const sl=+document.getElementById('sl').value;
+  const sw=+document.getElementById('sw').value;
+  const pl=+document.getElementById('pl').value;
+  const pw=+document.getElementById('pw').value;
+
+  const result = localClassify(sl,sw,pl,pw);
+  const classNames = ['setosa','versicolor','virginica'];
+  const conf = result.probs.find((_,i)=>classNames[i]===result.cls);
+  const EMOJI = {setosa:'🌸',versicolor:'🌿',virginica:'🌺'};
+
+  document.getElementById('resEmpty').style.display='none';
+  const resDiv = document.getElementById('resData');
+  resDiv.style.display='flex'; resDiv.style.flexDirection='column'; resDiv.style.gap='1rem';
+
+  const badge = document.getElementById('resBadge');
+  badge.textContent = EMOJI[result.cls]+' '+result.cls.charAt(0).toUpperCase()+result.cls.slice(1);
+  badge.className = 'flower-badge '+result.cls;
+
+  document.getElementById('resConf').textContent = (conf*100).toFixed(1)+'%';
+  document.getElementById('confPct').textContent  = (conf*100).toFixed(1)+'%';
+  document.getElementById('confBar').style.width  = (conf*100).toFixed(1)+'%';
+
+  const probColors=['#7c3aed','#059669','#dc2626'];
+  document.getElementById('probBars').innerHTML = classNames.map((c,i)=>`
+    <div class="prob-row">
+      <div class="prob-lbl">${c}</div>
+      <div class="prob-track"><div class="prob-fill" style="width:${(result.probs[i]*100).toFixed(0)}%;background:${probColors[i]}"></div></div>
+      <div class="prob-val">${(result.probs[i]*100).toFixed(1)}%</div>
+    </div>`).join('');
+
+  document.getElementById('resInputs').textContent =
+    `SL=${sl}cm  SW=${sw}cm  PL=${pl}cm  PW=${pw}cm`;
+
+  toast(`✅ Classified as ${result.cls} (${(conf*100).toFixed(1)}% confidence)`,'success');
+}
+
+/* ══════════════════════════════════════════
+   INIT
+══════════════════════════════════════════ */
+loadData();
+</script>
+</body>
+</html>
